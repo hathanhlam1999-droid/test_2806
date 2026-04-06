@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>V-Software | Hệ thống quản lý TTS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            red: '#EE0033',
+                            dark: '#0F172A',
+                            surface: '#F8FAFC'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        body {
+            background-color: #F8FAFC;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .glass-sidebar {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .sidebar-item.active {
+            background: #EE0033;
+            color: white;
+            box-shadow: 0 10px 15px -3px rgba(238, 0, 51, 0.2);
+        }
+
+        .card-modern {
+            background: white;
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            transition: all 0.2s ease;
+        }
+
+        .card-modern:hover {
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .status-pill {
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .status-pending-pm { background: #E0F2FE; color: #0369A1; }
+        .status-pending-gd { background: #FEF3C7; color: #92400E; }
+        .status-approved { background: #DCFCE7; color: #166534; }
+        .status-draft { background: #F1F5F9; color: #475569; }
+
+        .task-done { color: #166534; background: #DCFCE7; }
+        .task-doing { color: #0369A1; background: #E0F2FE; }
+        .task-delay { color: #991B1B; background: #FEE2E2; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- SIDEBAR -->
+        <aside class="w-64 glass-sidebar flex flex-col z-50">
+            <div class="p-6">
+                <div class="flex items-center gap-3 mb-10 px-2">
+                    <div class="w-10 h-10 bg-brand-red rounded-xl flex items-center justify-center text-white shadow-lg">
+                        <i class="fas fa-layer-group"></i>
+                    </div>
+                    <span class="text-xl font-bold tracking-tight">V-Software</span>
+                </div>
+
+                <nav class="space-y-1">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-3 mb-4">Hệ thống</p>
+                    <button onclick="switchTab('dashboard')" id="nav-dashboard" class="sidebar-item active w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+                        <i class="fas fa-chart-line w-5"></i> Dashboard
+                    </button>
+                    <button onclick="switchTab('interns')" id="nav-interns" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-all">
+                        <i class="fas fa-user-graduate w-5"></i> Quản lý TTS
+                    </button>
+                    <button onclick="switchTab('logs')" id="nav-logs" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-all">
+                        <i class="fas fa-clipboard-check w-5"></i> Log & Đánh giá
+                    </button>
+                </nav>
+            </div>
+
+            <div class="mt-auto p-6 border-t border-slate-100">
+                <div class="bg-slate-50 rounded-2xl p-4 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-brand-red flex items-center justify-center text-white font-bold">GD</div>
+                    <div class="min-w-0">
+                        <p class="text-sm font-bold truncate">Nguyễn Văn A</p>
+                        <p class="text-[10px] text-slate-400 font-medium">Giám đốc Trung tâm</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN -->
+        <main class="flex-1 flex flex-col overflow-hidden">
+            <!-- HEADER -->
+            <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 shrink-0 z-40">
+                <div class="flex items-center gap-4">
+                    <h1 id="header-title" class="text-lg font-bold text-slate-800">Tổng quan Dashboard</h1>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="relative">
+                        <input type="text" placeholder="Tìm kiếm nhanh..." class="bg-slate-100 border-none rounded-full py-2 pl-10 pr-4 text-xs w-60 focus:ring-2 focus:ring-brand-red/20 outline-none transition-all">
+                        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-[10px]"></i>
+                    </div>
+                    <button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-slate-100 relative">
+                        <i class="fas fa-bell text-slate-500"></i>
+                        <span class="absolute top-2.5 right-2.5 w-2 h-2 bg-brand-red rounded-full border-2 border-white"></span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- VIEWS -->
+            <div class="flex-1 overflow-y-auto p-8">
+                
+                <!-- DASHBOARD VIEW -->
+                <div id="view-dashboard" class="view space-y-8 animate-fade-in">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div class="card-modern p-6 rounded-3xl">
+                            <p class="text-slate-400 text-[11px] font-bold uppercase mb-1">Tổng số TTS</p>
+                            <h3 class="text-3xl font-black">24</h3>
+                            <p class="text-green-500 text-[10px] mt-2 font-bold"><i class="fas fa-arrow-up mr-1"></i> 12% so với tháng trước</p>
+                        </div>
+                        <div class="card-modern p-6 rounded-3xl">
+                            <p class="text-slate-400 text-[11px] font-bold uppercase mb-1">Chờ PM Duyệt</p>
+                            <h3 class="text-3xl font-black text-blue-600">08</h3>
+                            <p class="text-slate-400 text-[10px] mt-2 font-medium">Cần xử lý trong tuần này</p>
+                        </div>
+                        <div class="card-modern p-6 rounded-3xl">
+                            <p class="text-slate-400 text-[11px] font-bold uppercase mb-1">Chờ GĐTT Duyệt</p>
+                            <h3 class="text-3xl font-black text-orange-500">03</h3>
+                            <p class="text-slate-400 text-[10px] mt-2 font-medium">Bản ghi đã qua PM cấp 1</p>
+                        </div>
+                        <div class="card-modern p-6 rounded-3xl bg-brand-red border-none text-white">
+                            <p class="text-white/60 text-[11px] font-bold uppercase mb-1">Đã Hoàn Thành</p>
+                            <h3 class="text-3xl font-black">12</h3>
+                            <p class="text-white/80 text-[10px] mt-2 font-medium">Kỳ đánh giá tháng 03</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <div class="lg:col-span-2 card-modern rounded-3xl p-8">
+                            <h2 class="font-bold text-slate-800 mb-6">Trạng thái gửi Log tháng 04</h2>
+                            <div class="space-y-6">
+                                <div>
+                                    <div class="flex justify-between mb-2">
+                                        <span class="text-xs font-bold text-slate-600">TTS đã gửi báo cáo</span>
+                                        <span class="text-xs font-bold">18/24 (75%)</span>
+                                    </div>
+                                    <div class="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                                        <div class="h-full bg-blue-500 w-[75%]"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-2">
+                                        <span class="text-xs font-bold text-slate-600">PM đã nhận xét</span>
+                                        <span class="text-xs font-bold">10/24 (42%)</span>
+                                    </div>
+                                    <div class="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                                        <div class="h-full bg-orange-500 w-[42%]"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-slate-900 rounded-3xl p-8 text-white flex flex-col justify-between">
+                            <div>
+                                <i class="fas fa-calendar-check text-3xl mb-4 text-brand-red"></i>
+                                <h3 class="text-xl font-bold mb-2">Deadline Đánh giá</h3>
+                                <p class="text-sm text-slate-400 leading-relaxed">Hệ thống sẽ tự động khóa cổng gửi Log vào ngày 05/05. Vui lòng hoàn tất phê duyệt trước hạn định.</p>
+                            </div>
+                            <button class="mt-8 bg-brand-red py-3 rounded-2xl text-xs font-bold hover:scale-105 transition-all">Gửi thông báo toàn TTS</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- INTERNS VIEW -->
+                <div id="view-interns" class="view hidden animate-fade-in">
+                    <div class="card-modern rounded-3xl overflow-hidden">
+                        <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                            <h2 class="font-bold text-slate-800">Danh sách Thực tập sinh</h2>
+                            <button onclick="document.getElementById('modal-add').classList.remove('hidden')" class="bg-brand-red text-white text-xs font-bold px-5 py-2.5 rounded-xl">Thêm TTS mới</button>
+                        </div>
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                                <tr>
+                                    <th class="px-8 py-4">Nhân sự</th>
+                                    <th class="px-8 py-4">Dự án</th>
+                                    <th class="px-8 py-4">Người hướng dẫn</th>
+                                    <th class="px-8 py-4 text-right">Hành động</th>
+                                </tr>
+                            </thead>
+                            <tbody id="intern-list" class="divide-y divide-slate-100">
+                                <!-- JS items here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- LOGS VIEW -->
+                <div id="view-logs" class="view hidden animate-fade-in">
+                    <div class="card-modern rounded-3xl overflow-hidden">
+                        <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                            <h2 class="font-bold text-slate-800">Phê duyệt Log & Đánh giá tháng</h2>
+                            <span class="bg-slate-100 text-slate-500 text-[10px] font-bold px-3 py-1 rounded-full">Tháng 04/2024</span>
+                        </div>
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                                <tr>
+                                    <th class="px-8 py-4">Thực tập sinh</th>
+                                    <th class="px-8 py-4">Tiến độ Tasks</th>
+                                    <th class="px-8 py-4">Tự đánh giá</th>
+                                    <th class="px-8 py-4 text-center">Trạng thái</th>
+                                    <th class="px-8 py-4 text-right">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="log-list" class="divide-y divide-slate-100">
+                                <!-- JS items here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL: CHI TIẾT PHÊ DUYỆT -->
+    <div id="modal-approve" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-6">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeModal('modal-approve')"></div>
+        <div class="bg-white w-full max-w-4xl rounded-4xl shadow-2xl relative z-10 flex flex-col max-h-[90vh] overflow-hidden animate-fade-in">
+            <div class="p-8 border-b border-slate-100">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <h3 class="text-2xl font-black text-slate-800" id="modal-title-name">Nguyễn Công Thành</h3>
+                        <p class="text-sm text-slate-400 font-medium">Báo cáo chi tiết công việc - Tháng 04/2024</p>
+                    </div>
+                    <button onclick="closeModal('modal-approve')" class="w-10 h-10 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400"><i class="fas fa-times"></i></button>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-8 space-y-8">
+                <!-- Task List Section -->
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h4 class="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Danh sách đầu việc chi tiết</h4>
+                        <span id="task-summary" class="text-xs font-bold text-slate-800">3/4 Hoàn thành</span>
+                    </div>
+                    <div id="modal-task-container" class="grid grid-cols-1 gap-3">
+                        <!-- Task items here -->
+                    </div>
+                </div>
+
+                <!-- Scoring Section -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="bg-slate-50 p-6 rounded-3xl space-y-4 border border-slate-200">
+                        <h4 class="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Góc nhìn của TTS</h4>
+                        <div>
+                            <p class="text-xs text-slate-400 mb-1">Điểm tự chấm:</p>
+                            <span class="text-3xl font-black text-slate-800" id="modal-self-score">8.5</span><span class="text-slate-400 text-sm ml-1">/10</span>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-400 mb-1">Tự nhận xét:</p>
+                            <p class="text-sm text-slate-600 italic leading-relaxed" id="modal-self-comment">"Tháng này em đã nỗ lực hoàn thành module kho dữ liệu, mặc dù có 1 task hơi chậm do lỗi môi trường."</p>
+                        </div>
+                    </div>
+
+                    <div class="card-modern p-6 rounded-3xl space-y-6 border-brand-red/20 shadow-xl shadow-brand-red/5">
+                        <h4 class="text-[11px] font-bold text-brand-red uppercase tracking-widest">PM Đánh giá & Phê duyệt</h4>
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Điểm phê duyệt (Cấp 1)</label>
+                            <input type="number" step="0.1" value="8.0" class="w-full bg-slate-50 border-none rounded-xl p-3 text-xl font-black text-brand-red outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Nhận xét của PM</label>
+                            <textarea placeholder="Nhập nhận xét chi tiết..." class="w-full bg-slate-50 border-none rounded-xl p-3 text-sm focus:ring-2 focus:ring-brand-red/10 outline-none h-24"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-8 bg-slate-50 border-t border-slate-100 flex gap-4">
+                <button class="bg-white border border-slate-200 text-slate-600 px-8 py-3.5 rounded-2xl text-sm font-bold">Yêu cầu sửa lại</button>
+                <button onclick="approveConfirm()" class="flex-1 bg-brand-red text-white py-3.5 rounded-2xl text-sm font-bold shadow-lg shadow-brand-red/20 hover:scale-[1.01] transition-all">Phê duyệt & Chuyển Giám đốc</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script>
+        // DỮ LIỆU MÔ PHỎNG
+        const interns = [
+            { id: 'V-2024-01', name: 'Nguyễn Công Thành', project: 'BCCS 3.0', pm: 'Lê Minh Tâm' },
+            { id: 'V-2024-02', name: 'Phạm Hà Phương', project: 'Viettel Money', pm: 'Trần Văn Bình' },
+            { id: 'V-2024-03', name: 'Lê Anh Tuấn', project: 'My Viettel', pm: 'Nguyễn Thị Thu' }
+        ];
+
+        const logs = [
+            {
+                id: 'L-001',
+                internId: 'V-2024-01',
+                name: 'Nguyễn Công Thành',
+                selfScore: 8.5,
+                status: 'PENDING_PM',
+                comment: 'Tháng này em tập trung tối ưu SQL và fix bug giao diện.',
+                tasks: [
+                    { title: 'Tối ưu Query Module Báo cáo', status: 'DONE' },
+                    { title: 'Fix bug hiển thị bảng trên iPad', status: 'DONE' },
+                    { title: 'Viết tài liệu API nội bộ', status: 'DOING' },
+                    { title: 'Research công nghệ Caching mới', status: 'DELAY' }
+                ]
+            },
+            {
+                id: 'L-002',
+                internId: 'V-2024-02',
+                name: 'Phạm Hà Phương',
+                selfScore: 9.0,
+                status: 'PENDING_GD',
+                comment: 'Hoàn thành tích hợp cổng thanh toán mới đúng hạn.',
+                tasks: [
+                    { title: 'Tích hợp SDK thanh toán', status: 'DONE' },
+                    { title: 'Unit test cho luồng giao dịch', status: 'DONE' }
+                ]
+            }
+        ];
+
+        // ĐIỀU HƯỚNG TABS
+        function switchTab(tabId) {
+            document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+            document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active', 'font-semibold'));
+            
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+            document.getElementById(`nav-${tabId}`).classList.add('active', 'font-semibold');
+            
+            const titles = { 'dashboard': 'Tổng quan Dashboard', 'interns': 'Quản lý Thực tập sinh', 'logs': 'Log & Đánh giá' };
+            document.getElementById('header-title').innerText = titles[tabId];
+
+            if(tabId === 'interns') renderInterns();
+            if(tabId === 'logs') renderLogs();
+        }
+
+        // RENDER DANH SÁCH TTS
+        function renderInterns() {
+            const container = document.getElementById('intern-list');
+            container.innerHTML = interns.map(i => `
+                <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="px-8 py-4">
+                        <p class="text-sm font-bold text-slate-800">${i.name}</p>
+                        <p class="text-[10px] text-slate-400 font-medium">${i.id}</p>
+                    </td>
+                    <td class="px-8 py-4 text-xs font-semibold text-slate-600">${i.project}</td>
+                    <td class="px-8 py-4 text-xs font-medium text-slate-500">${i.pm}</td>
+                    <td class="px-8 py-4 text-right">
+                        <button class="text-slate-300 hover:text-slate-600"><i class="fas fa-ellipsis-v"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // RENDER DANH SÁCH LOG PHÊ DUYỆT
+        function renderLogs() {
+            const container = document.getElementById('log-list');
+            const statusMap = {
+                'PENDING_PM': { label: 'Chờ PM Duyệt', class: 'status-pending-pm' },
+                'PENDING_GD': { label: 'Chờ GĐTT Duyệt', class: 'status-pending-gd' },
+                'APPROVED': { label: 'Hoàn Thành', class: 'status-approved' }
+            };
+
+            container.innerHTML = logs.map(l => {
+                const total = l.tasks.length;
+                const done = l.tasks.filter(t => t.status === 'DONE').length;
+                const percent = Math.round((done/total)*100);
+
+                return `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-8 py-4 font-bold text-sm text-slate-800">${l.name}</td>
+                        <td class="px-8 py-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-16 h-1 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="h-full bg-blue-500" style="width: ${percent}%"></div>
+                                </div>
+                                <span class="text-[10px] font-bold text-slate-400">${done}/${total}</span>
+                            </div>
+                        </td>
+                        <td class="px-8 py-4 font-black text-slate-700">${l.selfScore}/10</td>
+                        <td class="px-8 py-4 text-center">
+                            <span class="status-pill ${statusMap[l.status].class}">${statusMap[l.status].label}</span>
+                        </td>
+                        <td class="px-8 py-4 text-right">
+                            <button onclick="openApproveModal('${l.id}')" class="bg-brand-red text-white text-[10px] font-bold px-4 py-2 rounded-xl shadow-lg shadow-brand-red/10">Chi tiết</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // CHI TIẾT MODAL
+        function openApproveModal(id) {
+            const log = logs.find(l => l.id === id);
+            if(!log) return;
+
+            document.getElementById('modal-title-name').innerText = log.name;
+            document.getElementById('modal-self-score').innerText = log.selfScore;
+            document.getElementById('modal-self-comment').innerText = `"${log.comment}"`;
+            
+            const taskContainer = document.getElementById('modal-task-container');
+            const done = log.tasks.filter(t => t.status === 'DONE').length;
+            document.getElementById('task-summary').innerText = `${done}/${log.tasks.length} Hoàn thành`;
+
+            taskContainer.innerHTML = log.tasks.map(t => `
+                <div class="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full flex items-center justify-center ${t.status === 'DONE' ? 'bg-green-100 text-green-600' : (t.status === 'DELAY' ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600')}">
+                            <i class="fas ${t.status === 'DONE' ? 'fa-check' : (t.status === 'DELAY' ? 'fa-exclamation' : 'fa-spinner fa-spin')} text-[10px]"></i>
+                        </div>
+                        <span class="text-sm font-semibold text-slate-700">${t.title}</span>
+                    </div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-lg ${t.status === 'DONE' ? 'task-done' : (t.status === 'DELAY' ? 'task-delay' : 'task-doing')}">
+                        ${t.status === 'DONE' ? 'Xong' : (t.status === 'DELAY' ? 'Chậm' : 'Đang làm')}
+                    </span>
+                </div>
+            `).join('');
+
+            document.getElementById('modal-approve').classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function approveConfirm() {
+            alert('Đã phê duyệt bản ghi và chuyển cấp tiếp theo!');
+            closeModal('modal-approve');
+        }
+    </script>
+</body>
+</html>
